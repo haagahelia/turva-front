@@ -63,6 +63,10 @@ type SafetyState = {
   initializeReadCount: () => void;
 };
 
+const isValidBriefingRoute = (route: string) =>
+  route.includes("safety-info?itemId=") &&
+  briefingItems[0].fi.some((item) => route.includes(`itemId=${item.id}`));
+
 export const useSafetyStore = create<SafetyState>()(
   persist(
     (set, get) => ({
@@ -72,42 +76,19 @@ export const useSafetyStore = create<SafetyState>()(
         set((state) => {
           const isCurrentlyCompleted = state.completed.includes(route);
           const newCompleted = isCurrentlyCompleted
-            ? state.completed.filter(item => item !== route)
+            ? state.completed.filter((item) => item !== route)
             : [...state.completed, route];
-          
-          // Count only valid briefing item routes
-          const validBriefingRoutes = newCompleted.filter(item => {
-            // Must be a safety-info route with a valid itemId
-            return item.includes('safety-info?itemId=') && 
-                   briefingItems.some(briefingItem => 
-                     item.includes(`itemId=${briefingItem.id}`)
-                   );
-          });
-          
-          const newReadCount = validBriefingRoutes.length;
-          
+
           return {
             completed: newCompleted,
-            readCount: newReadCount,
+            readCount: newCompleted.filter(isValidBriefingRoute).length,
           };
         }),
       resetSafety: () => set({ completed: [], readCount: 0 }),
       initializeReadCount: () =>
-        set((state) => {
-          const validBriefingRoutes = state.completed.filter(item => {
-            return item.includes('safety-info?itemId=') && 
-            briefingItems.some(briefingItem => 
-              item.includes(`itemId=${briefingItem.id}`)
-            );
-          });
-          
-          const readCount = validBriefingRoutes.length;
-          
-          return {
-            ...state,
-            readCount: readCount,
-          };
-        }),
+        set((state) => ({
+          readCount: state.completed.filter(isValidBriefingRoute).length,
+        })),
     }),
     {
       name: "safety-storage",

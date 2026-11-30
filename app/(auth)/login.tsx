@@ -23,7 +23,7 @@ type LoginText = {
     forgot: string
 }
 
-const LoginTexts: Record<Language, LoginText> = {
+export const LoginTexts: Record<Language, LoginText> = {
     en: {
         title: "Sign in",
         email: "Email",
