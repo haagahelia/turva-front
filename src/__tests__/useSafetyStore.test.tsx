@@ -9,8 +9,8 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   clear: jest.fn(),
 }));
 
-jest.mock('../mockData', () => ({
-  briefingItems: [
+jest.mock("../mockData", () => {
+  const items = [
     { id: "safe-haaga-helia", title: "Turvallinen Haaga-Helia", shortTitle: "Safe HH" },
     { id: "act-responsibly", title: "Toimi Vastuullisesti", shortTitle: "Be Responsible" },
     { id: "safety-observation-report", title: "Turvallisuushavaintoilmoitus", shortTitle: "Havaintoilmoitus" },
@@ -22,8 +22,9 @@ jest.mock('../mockData', () => ({
     { id: "sheltering-indoors-2", title: "Sisälle Suojautuminen 2", shortTitle: "Suojautuminen 2" },
     { id: "extreme-violence-situation", title: "Äärimmäinen Väkivaltatilanne", shortTitle: "Väkivaltatilanne" },
     { id: "risks-own-work", title: "Oman Työn Riskit", shortTitle: "Työn Riskit" },
-  ],
-}));
+  ];
+  return { briefingItems: [{ fi: items, en: items }] };
+});
 
 // Reset store between tests
 describe('useSafetyStore', () => {
@@ -160,7 +161,8 @@ describe('useSafetyStore', () => {
 
     it('should correctly count all valid briefing items', () => {
       // Array with all valid routes
-      const allValidRoutes = briefingItems.map(item => `safety-info?itemId=${item.id}`);
+      const items = briefingItems[0].fi;
+      const allValidRoutes = items.map((item) => `safety-info?itemId=${item.id}`);
       
       // Add some invalid ones too
       const mixedRoutes = [
@@ -177,7 +179,7 @@ describe('useSafetyStore', () => {
       useSafetyStore.getState().initializeReadCount();
 
       const state = useSafetyStore.getState();
-      expect(state.readCount).toBe(briefingItems.length); // Should count all valid items (i hope)
+      expect(state.readCount).toBe(items.length); // Should count all valid items (i hope)
     });
   });
 
