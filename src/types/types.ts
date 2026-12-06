@@ -1,3 +1,9 @@
+export interface ErrorTexts {
+  network: string;
+  failed: string;
+  unauthorized?: string;
+};
+
 export interface Contact {
 	name: string;
 	role: string;

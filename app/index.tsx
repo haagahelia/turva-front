@@ -6,10 +6,10 @@ import { useTheme } from "react-native-paper";
 export default function Index() {
   const theme = useTheme();
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn);
-  const hasHydrated  = useAuthStore((s) => s.hasHydrated);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
   const onboardingDone = useAuthStore((s) => s.isOnboardingComplete);
 
-  if (!hasHydrated ) {
+  if (!isHydrated) {
     return (
       <View
         style={[styles.loading, { backgroundColor: theme.colors.background }]}

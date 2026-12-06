@@ -1,9 +1,8 @@
 import TextData from '@/static/homeTexts.json';
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { API_URL } from '@/src/config/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Alert,
   Keyboard,

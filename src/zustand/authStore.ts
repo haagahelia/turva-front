@@ -1,24 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { getCurrentUser, toUser } from "../api/auth";
+import { ApiError } from "../api/client";
 import { AuthState, User } from "../types/auth";
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
+      status: "unknown",
       isLoggedIn: false,
       isOnboardingComplete: false,
-      hasHydrated: false,
+      isHydrated: false,
       isLoading: false,
       error: null,
 
-      // Login
-      login: (token: string, user: User) => {
+      login: (token: string, user: User | null = null) => {
         set({
           token,
           user,
+          status: "authenticated",
           isLoggedIn: true,
           error: null,
         });
@@ -29,25 +32,45 @@ export const useAuthStore = create<AuthState>()(
         set({
           token: null,
           user: null,
+          status: "unauthenticated",
           isLoggedIn: false,
           error: null,
           isLoading: false,
         });
       },
 
-      // Loading state
+      setUser: (user: User) => {
+        set({ user });
+      },
+
+      refreshUser: async () => {
+        const { token } = get();
+        if (!token) return null;
+
+        try {
+          const profile = await getCurrentUser(token);
+          if (get().token !== token) return null;
+          const user = toUser(profile);
+          set({ user });
+          return user;
+        } catch (err) {
+          if (err instanceof ApiError && err.isUnauthorized && get().token === token) {
+            get().logout();
+          }
+          return null;
+        }
+      },
+
       setLoading: (isLoading: boolean) => {
         set({ isLoading });
       },
 
-      // Error handling
       setError: (error: string | null) => {
         set({ error });
       },
 
-      // Hydration flag
-      setHasHydrated: (value: boolean) => {
-        set({ hasHydrated: value });
+      setIsHydrated: (value: boolean) => {
+        set({ isHydrated: value });
       },
 
       completeOnboarding: () => {
@@ -58,17 +81,25 @@ export const useAuthStore = create<AuthState>()(
       name: "auth-storage",
       storage: createJSONStorage(() => AsyncStorage),
 
-      // Avoids unnecessary data being stored in AsyncStorage
       partialize: (state) => ({
-        user: state.user,
         token: state.token,
-        isLoggedIn: state.isLoggedIn,
+        user: state.user,
         isOnboardingComplete: state.isOnboardingComplete,
       }),
 
-      // Prevents UI Flicker
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+      onRehydrateStorage: () => (state, error) => {
+        if (error || !state) {
+          useAuthStore.setState({ isHydrated: true, status: "unauthenticated" });
+          return;
+        }
+
+        if (state.token) {
+          state.login(state.token, state.user);
+        } else {
+          state.logout();
+        }
+
+        state.setIsHydrated(true);
       },
     },
   ),
