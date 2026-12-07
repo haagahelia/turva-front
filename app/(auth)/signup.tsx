@@ -1,38 +1,55 @@
-// app/(auth)/login.tsx
+// app/(auth)/signup.tsx
+import { authApi } from "@/src/api/auth";
+import { useToast } from "@/src/hooks/useToast";
+import { getApiErrorMessage } from "@/src/util";
 import { useLanguageStore } from "@/src/zustand/store";
 import { Feather } from "@expo/vector-icons";
 import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, View } from "react-native";
+import { Button, HelperText, Surface, TextInput, Title, useTheme } from "react-native-paper";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Surface, TextInput, Title, useTheme } from "react-native-paper";
 
 type Language = "en" | "fi";
 
 const LOGIN_ROUTE: Href = "/(auth)/login"
+const ORGANIZATION_ID = 1;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type SignupText = {
     title: string
     email: string
-    password: string
-    confirm: string
+    username: string
     signup: string
+    fillAll: string
+    invalidEmail: string
+    network: string
+    failed: string
+    created: string
 }
 
-const SignupTexts: Record<Language, SignupText> = {
+export const SignupTexts: Record<Language, SignupText> = {
     en: {
         title: "Sign up",
         email: "Email",
-        password: "Password",
-        confirm: "Confirm password",
+        username: "Username",
         signup: "Sign up",
+        fillAll: "Please enter both username and email",
+        invalidEmail: "Please enter a valid email address",
+        network: "Could not connect to the server",
+        failed: "Could not create the account. Try again.",
+        created: "Account created",
     },
     fi: {
         title: "Rekisteröidy",
         email: "Sähköposti",
-        password: "Salasana",
-        confirm: "Vahvista salasana",
+        username: "Käyttäjänimi",
         signup: "Rekisteröidy",
+        fillAll: "Syötä käyttäjänimi ja sähköposti",
+        invalidEmail: "Syötä kelvollinen sähköpostiosoite",
+        network: "Palvelimeen ei saatu yhteyttä",
+        failed: "Tilin luominen epäonnistui. Yritä uudelleen.",
+        created: "Tili luotu",
     },
 };
 
@@ -42,10 +59,47 @@ export default function SignupScreen() {
     const navigation = useRouter();
 
     const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const [username, setUsername] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const { show } = useToast();
+    const { requestRegister } = authApi;
 
     const language = useLanguageStore((state) => state.language) as Language;
     const text = SignupTexts[language];
+
+    const handleRegister = async () => {
+        setError(null);
+
+        const cleanUsername = username.trim();
+        const cleanEmail = email.trim();
+
+        if (!cleanUsername || !cleanEmail) {
+            setError(text.fillAll);
+            return;
+        }
+        if (!EMAIL_PATTERN.test(cleanEmail)) {
+            setError(text.invalidEmail);
+            return;
+        }
+
+        setIsSubmitting(true);
+        try {
+            await requestRegister({
+                username: cleanUsername,
+                email: cleanEmail,
+                organizationId: ORGANIZATION_ID,
+            });
+
+            show(text.created);
+            navigation.replace(LOGIN_ROUTE);
+        } catch (err) {
+            show(getApiErrorMessage(err, text));
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
 
     return (
         <ImageBackground
@@ -58,7 +112,7 @@ export default function SignupScreen() {
                     <View style={styles.header}>
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel="Go back to last onboarding step"
+                            accessibilityLabel="Go back to login"
                             onPress={() => navigation.replace(LOGIN_ROUTE)}
                             style={({ pressed }) => [
                                 styles.backButton,
@@ -85,25 +139,25 @@ export default function SignupScreen() {
                                 />
 
                                 <TextInput
-                                    label={text.password}
-                                    value={password}
-                                    onChangeText={setPassword}
-                                    secureTextEntry
-                                    mode="outlined"
-                                    style={styles.input}
-                                />
-                                <TextInput
-                                    label={text.confirm}
-                                    value={password}
-                                    onChangeText={setPassword}
-                                    secureTextEntry
+                                    label={text.username}
+                                    value={username}
+                                    onChangeText={setUsername}
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
                                     mode="outlined"
                                     style={styles.input}
                                 />
 
+                                {error ? (
+                                    <HelperText type="error" visible>
+                                        {error}
+                                    </HelperText>
+                                ) : null}
+
                                 <Button
                                     mode="contained"
-                                    onPress={() => navigation.replace(LOGIN_ROUTE)}
+                                    onPress={handleRegister}
+                                    disabled={isSubmitting}
                                     contentStyle={styles.buttonContent}
                                     style={styles.button}
                                     buttonColor={theme.colors.primary}
