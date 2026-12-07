@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import {TimeState} from "@/src/types/time";
 import { persist, createJSONStorage } from "zustand/middleware";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { appStorage } from "./storage";
 
 
 export const useTimeStore = create<TimeState>()(
@@ -60,7 +60,7 @@ export const useTimeStore = create<TimeState>()(
     }),
     {
       name: "time-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     // Avoids unnecessary data being stored in AsyncStorage
       partialize: (state) => ({
       activeTime: state.activeTime,

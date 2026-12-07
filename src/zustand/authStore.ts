@@ -1,9 +1,9 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { getCurrentUser, toUser } from "../api/auth";
 import { ApiError } from "../api/client";
 import { AuthState, User } from "../types/auth";
+import { appStorage } from "./storage";
 
 export const useAuthStore = create<AuthState>()(
   persist(
@@ -79,7 +79,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: "auth-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
 
       partialize: (state) => ({
         token: state.token,
