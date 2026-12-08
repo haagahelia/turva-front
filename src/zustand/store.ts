@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { briefingItems } from "../mockData";
@@ -6,6 +5,7 @@ import { createThemeSlice, StoreState } from "./themeSlice";
 import { createLanguageSlice, LanguageSlice } from "./languageSlice";
 import { createOnboardingSlice, OnboardingSlice } from "./onboardingSlice";
 import { createGameProgressSlice, GameProgressSlice } from "./gameProgressSlice";
+import { appStorage } from "./storage";
 
 export const useThemeStore = create<StoreState>()(
   persist(
@@ -14,7 +14,7 @@ export const useThemeStore = create<StoreState>()(
     }),
     {
       name: "theme-storage", // storage key
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     }
   )
 );
@@ -26,7 +26,7 @@ export const useLanguageStore = create<LanguageSlice>()(
     }),
     {
       name: "language-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     }
   )
 );
@@ -38,7 +38,7 @@ export const useGameProgressStore = create<GameProgressSlice>()(
     }),
     {
       name: "game-progress-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     }
   )
 );
@@ -50,7 +50,7 @@ export const useOnboardingStore = create<OnboardingSlice>()(
     }),
     {
       name: "onboarding-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     }
   )
 );
@@ -92,7 +92,7 @@ export const useSafetyStore = create<SafetyState>()(
     }),
     {
       name: "safety-storage",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => appStorage),
     }
   )
 );

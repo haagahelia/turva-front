@@ -5,94 +5,98 @@ import { useRouter, type Href } from "expo-router";
 import React, { useState } from "react";
 import { ImageBackground, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Surface, TextInput, Title, useTheme } from "react-native-paper";
+import { Button, HelperText, Surface, TextInput, Title, useTheme } from "react-native-paper";
 import { useAuthStore } from "@/src/zustand/authStore";
+import { authApi } from "@/src/api/auth";
+import { useToast } from "@/src/hooks/useToast";
+import { useShallow } from "zustand/shallow";
+import { LoginText } from "@/src/types/auth";
+import { getApiErrorMessage } from "@/src/util";
 
 const SIGNUP_ROUTE: Href = "/(auth)/signup"
+const VERIFY_ROUTE = "/(auth)/verify";
 const PREVIOUS_ROUTE: Href = "/(onboarding)"
-const HOME_ROUTE: Href = "/(tabs)/home";
 
 type Language = "en" | "fi";
-
-type LoginText = {
-    title: string
-    email: string
-    password: string
-    login: string
-    signup: string
-    forgot: string
-}
 
 export const LoginTexts: Record<Language, LoginText> = {
     en: {
         title: "Sign in",
         email: "Email",
-        password: "Password",
-        login: "Sign in",
+        username: "Username",
+        login: "Send code",
         signup: "Sign up",
-        forgot: "Forgot password?"
+        fillAll: "Please enter both username and email",
+        invalidEmail: "Please enter a valid email address",
+        network: "Could not connect to the server",
+        failed: "Could not send the request. Try again.",
     },
     fi: {
         title: "Kirjaudu sisään",
         email: "Sähköposti",
-        password: "Salasana",
-        login: "Kirjaudu",
+        username: "Käyttäjänimi",
+        login: "Lähetä koodi",
         signup: "Rekisteröidy",
-        forgot: "Unohditko salasanan?"
+        fillAll: "Syötä käyttäjänimi ja sähköposti",
+        invalidEmail: "Syötä kelvollinen sähköpostiosoite",
+        network: "Palvelimeen ei saatu yhteyttä",
+        failed: "Pyynnön lähettäminen epäonnistui. Yritä uudelleen.",
     },
+
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function LoginScreen() {
     const theme = useTheme();
     const styles = makeStyles(theme);
     const navigation = useRouter();
 
     const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
+    const [username, setUsername] = useState("");
 
-    const login = useAuthStore((state) => state.login);
+    const {show} = useToast()
+    const {requestLogin} = authApi;
     const setLoading = useAuthStore((state) => state.setLoading);
-    const setError = useAuthStore((state) => state.setError);
+    const {error, setError} = useAuthStore(useShallow((state) => ({
+        setError: state.setError,
+        error: state.error
+    })));
     const isLoading = useAuthStore((state) => state.isLoading);
 
     const language = useLanguageStore((state) => state.language) as Language;
     const text = LoginTexts[language];
 
-    // Temporary mock login until backend authentication is ready - replace with real API call when available
-    const handleMockLogin = () => {
+    const handleLogin = async () => {
         setError(null);
 
-        if (!email.trim() || !password.trim()) {
-            setError("Please enter both email and password");
+        const cleanUsername = username.trim();
+        const cleanEmail = email.trim();
+
+        if (!cleanUsername || !cleanEmail) {
+            setError(text.fillAll);
+            return;
+        }
+        if (!EMAIL_PATTERN.test(cleanEmail)) {
+            setError(text.invalidEmail);
             return;
         }
 
         setLoading(true);
-
         try {
-            login("mock-token-111", {
-                id: "1",
-                email: email.trim(),
-                username: email.trim(),
+            await requestLogin({
+                email: cleanEmail,
+                username: cleanUsername
+            })
+
+            navigation.push({
+                pathname: VERIFY_ROUTE,
+                params: { username: cleanUsername, email: cleanEmail },
             });
-
-            navigation.replace(HOME_ROUTE);
-
-        } catch {
-            setError("Login failed");
+        } catch (err) {
+            show(getApiErrorMessage(err, text));
         } finally {
             setLoading(false);
         }
-    };
-
-    // Development-only shortcut for faster testing - remove when no longer needed
-    const handleDevLogin = () => {
-        login("dev-token-123", {
-            id: "1",
-            email: "dev@test.com",
-            username: "dev",
-        });
-        navigation.replace(HOME_ROUTE);
     };
 
     return (
@@ -137,17 +141,24 @@ export default function LoginScreen() {
                                 />
 
                                 <TextInput
-                                    label={text.password}
-                                    value={password}
-                                    onChangeText={setPassword}
-                                    secureTextEntry
+                                    label={text.username}
+                                    value={username}
+                                    onChangeText={setUsername}
+                                    autoCapitalize="none"
+                                    autoCorrect={false}
                                     mode="outlined"
                                     style={styles.input}
                                 />
 
+                                {error ? (
+                                    <HelperText type="error" visible>
+                                        {error}
+                                    </HelperText>
+                                ) : null}
+
                                 <Button
                                     mode="contained"
-                                    onPress={handleMockLogin}
+                                    onPress={handleLogin}
                                     disabled={isLoading}
                                     contentStyle={styles.buttonContent}
                                     style={styles.button}
@@ -157,23 +168,8 @@ export default function LoginScreen() {
                                     {text.login}
                                 </Button>
 
-                                {/* Only visible in development mode */}
-                                {__DEV__ && (
-                                    <View style={{ marginTop: 12 }}>
-
-                                        <Button
-                                        mode="outlined"
-                                        onPress={handleDevLogin}
-                                        style={{ marginTop: 6 }}
-                                        >
-                                        Dev Login
-                                        </Button>
-                                    </View>
-                                    )}
-
                                 <View style={styles.row}>
                                     <Button onPress={() => navigation.replace(SIGNUP_ROUTE)}>{text.signup}</Button>
-                                    <Button>{text.forgot}</Button>
                                 </View>
                             </Surface>
 
